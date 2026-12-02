@@ -3,7 +3,21 @@ import { bmr, homeDepot, rona } from "./htmlSearch";
 import { patrickMorin } from "./patrickMorin";
 import { BlockedError, type StoreAdapter, type StoreSearchResult } from "./types";
 
-export const adapters: StoreAdapter[] = [homeDepot, rona, canac, bmr, patrickMorin];
+export const allAdapters: StoreAdapter[] = [homeDepot, rona, canac, bmr, patrickMorin];
+
+// Home Depot, Rona, Canac and BMR block datacenter IPs (Cloudflare/Akamai), so only
+// Patrick Morin is enabled by default. Override with e.g. ENABLED_STORES=patrick-morin,canac
+// or ENABLED_STORES=all.
+const DEFAULT_ENABLED_STORES = ["patrick-morin"];
+
+function enabledStoreIds(): string[] {
+  const raw = process.env.ENABLED_STORES?.trim();
+  if (!raw) return DEFAULT_ENABLED_STORES;
+  if (raw === "all") return allAdapters.map((a) => a.id);
+  return raw.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+export const adapters: StoreAdapter[] = allAdapters.filter((a) => enabledStoreIds().includes(a.id));
 
 // Per-instance cache: on serverless it only lives as long as a warm function instance.
 const CACHE_TTL_MS = 10 * 60 * 1000;

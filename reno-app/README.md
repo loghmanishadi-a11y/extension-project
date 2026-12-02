@@ -3,7 +3,7 @@
 Application web (Next.js, front et back) pour planifier une rénovation de salle de bain au Canada :
 
 - **Liste de souhaits** éditable (ajout, modification, suppression), enregistrée dans Postgres.
-- **Recherche** de chaque élément chez Home Depot Canada, Rona, Canac, BMR et Patrick Morin, avec un adaptateur par magasin.
+- **Recherche** de chaque élément chez **Patrick Morin**. Les adaptateurs Home Depot Canada, Rona, Canac et BMR existent mais sont désactivés par défaut (voir [Magasins activés](#magasins-activés)).
 - **Sélection** des produits voulus (« ♡ Choisir »).
 - **Catalogue** des produits choisis : photo, prix, lien vers la fiche du magasin, note client (étoiles sur 5 et nombre d'avis, ou « Aucune note »), et estimation du total.
 
@@ -21,15 +21,23 @@ Les tests ont été faits depuis une IP de centre de données (AWS), comparable 
 
 | Magasin | Statut | Source | Notes clients |
 | --- | --- | --- | --- |
-| **Patrick Morin** | ✅ Fonctionne | API publique Bloomreach (`core.dxpapi.com`), avec les clés publiques intégrées au site | ❌ Le site n'en publie pas |
+| **Patrick Morin** | ✅ Fonctionne (seul magasin activé par défaut) | API publique Bloomreach (`core.dxpapi.com`), avec les clés publiques intégrées au site | ❌ Le site n'en publie pas |
 | Canac | ⛔ Bloqué (Cloudflare) | API SAP Commerce OCC (`apisapcc.canac.ca`), adaptateur prêt | ✅ `averageRating` / `numberOfReviews` si l'accès passe |
 | Rona | ⛔ Bloqué (Cloudflare, même avec un vrai Chrome) | Page de recherche + JSON-LD | ✅ via `aggregateRating` si l'accès passe |
 | BMR | ⛔ Bloqué (Cloudflare, même avec un vrai Chrome) | Page de recherche + JSON-LD | ✅ via `aggregateRating` si l'accès passe |
 | Home Depot Canada | ⛔ Bloqué (Akamai : connexion sans réponse, « Access Denied » dans Chrome) | Page de recherche + JSON-LD | ✅ via `aggregateRating` si l'accès passe |
 
-Pour un magasin bloqué, l'interface l'indique clairement et propose un bouton **« Rechercher … sur <magasin> ↗ »**, qui ouvre la recherche sur le site du magasin. Les autres magasins continuent de fonctionner. Chaque magasin est interrogé dans sa propre requête, avec un délai maximal de 7 s, pour respecter la limite de 10 s du plan Vercel Hobby.
+### Magasins activés
 
-Pour vérifier l'état des magasins depuis n'importe quelle machine :
+Par défaut, seul **Patrick Morin** est activé : les quatre autres magasins n'apparaissent pas dans l'interface. Leur code reste dans `lib/adapters/`. Pour les réactiver, définissez la variable d'environnement `ENABLED_STORES` (identifiants séparés par des virgules, ou `all`) :
+
+```bash
+ENABLED_STORES=patrick-morin,canac,rona,bmr,home-depot   # ou ENABLED_STORES=all
+```
+
+Identifiants : `patrick-morin`, `canac`, `rona`, `bmr`, `home-depot`. Un magasin activé mais bloqué s'affiche avec un badge « Bloqué » et un bouton **« Rechercher … sur <magasin> ↗ »**. Chaque magasin est interrogé dans sa propre requête, avec un délai maximal de 7 s, pour respecter la limite de 10 s du plan Vercel Hobby.
+
+Pour vérifier l'état de **tous** les magasins, y compris les désactivés, depuis n'importe quelle machine :
 
 ```bash
 npm run probe -- "toilette"
@@ -76,6 +84,7 @@ L'application se trouve dans le sous-dossier **`reno-app/`** du dépôt. Le rég
 | --- | --- | --- |
 | `DATABASE_URL` | Oui sur Vercel (ou `POSTGRES_URL`) | Chaîne de connexion Postgres (Neon / Vercel Postgres) |
 | `POSTGRES_URL` | Non | Utilisée si `DATABASE_URL` est absente |
+| `ENABLED_STORES` | Non (`patrick-morin` par défaut) | Magasins actifs, séparés par des virgules, ou `all` |
 | `STORE_TIMEOUT_MS` | Non (7000 par défaut) | Délai maximal par magasin |
 | `PGLITE_DIR` | Non | Dossier de la base locale PGlite (dev uniquement) |
 

@@ -194,7 +194,7 @@ export default function WishListPage() {
         ) : (
           <div className="empty empty--big">
             <h2>Sélectionnez un élément</h2>
-            <p>Choisissez un élément de la liste pour chercher des produits chez Home Depot, Rona, Canac, BMR et Patrick Morin.</p>
+            <p>Choisissez un élément de la liste pour chercher des produits dans les magasins.</p>
           </div>
         )}
       </section>
