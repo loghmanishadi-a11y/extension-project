@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DbBanner } from "@/components/DbBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/catalogue">Catalogue</Link>
           </nav>
         </header>
-        <main className="container">{children}</main>
+        <main className="container">
+          <DbBanner />
+          {children}
+        </main>
       </body>
     </html>
   );

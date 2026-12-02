@@ -24,8 +24,12 @@ export default function CataloguePage() {
   }, [load]);
 
   async function remove(id: number) {
-    await api(`/api/selections/${id}`, { method: "DELETE" });
-    load();
+    try {
+      await api(`/api/selections/${id}`, { method: "DELETE" });
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   if (error) return <p className="alert">{error}</p>;

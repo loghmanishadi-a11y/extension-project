@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
-import { api, type Item, type Product, type Selection, type StoreResult } from "@/components/format";
+import { api, isDbError, type Item, type Product, type Selection, type StoreResult } from "@/components/format";
 
 type Draft = { name: string; searchQuery: string; quantity: string; notes: string };
 const emptyDraft: Draft = { name: "", searchQuery: "", quantity: "1", notes: "" };
@@ -17,6 +17,8 @@ export default function WishListPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
+  const [formError, setFormError] = useState<string>();
+  const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState<Draft>(emptyDraft);
@@ -27,7 +29,8 @@ export default function WishListPage() {
       setItems(await api<Item[]>("/api/items"));
       setError(undefined);
     } catch (e) {
-      setError((e as Error).message);
+      // DB failures are already explained by the banner at the top of the page.
+      setError(isDbError(e) ? "La liste ne peut pas être chargée (base de données indisponible)." : (e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -42,14 +45,21 @@ export default function WishListPage() {
 
   async function addItem(e: React.FormEvent) {
     e.preventDefault();
-    if (!draft.name.trim()) return;
+    if (!draft.name.trim()) {
+      setFormError("Indiquez le nom de l'élément.");
+      return;
+    }
+    setAdding(true);
+    setFormError(undefined);
     try {
       const item = await api<Item>("/api/items", { method: "POST", body: toBody(draft) });
       setDraft(emptyDraft);
       await refresh();
       setActiveId(item.id);
     } catch (e) {
-      setError((e as Error).message);
+      setFormError((e as Error).message);
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -65,9 +75,13 @@ export default function WishListPage() {
 
   async function removeItem(item: Item) {
     if (!confirm(`Supprimer « ${item.name} » et ses produits choisis ?`)) return;
-    await api(`/api/items/${item.id}`, { method: "DELETE" });
-    if (activeId === item.id) setActiveId(null);
-    await refresh();
+    try {
+      await api(`/api/items/${item.id}`, { method: "DELETE" });
+      if (activeId === item.id) setActiveId(null);
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   const active = items.find((i) => i.id === activeId);
@@ -100,16 +114,21 @@ export default function WishListPage() {
               onChange={(e) => setDraft({ ...draft, quantity: e.target.value })}
             />
           </div>
-          <button className="btn btn--primary" type="submit">
-            + Ajouter
+          <button className="btn btn--primary" type="submit" disabled={adding}>
+            {adding ? "Ajout…" : "+ Ajouter"}
           </button>
+          {formError && (
+            <p className="alert" role="alert">
+              L'élément n'a pas été ajouté : {formError}
+            </p>
+          )}
         </form>
 
         {error && <p className="alert">{error}</p>}
         {loading ? (
           <p className="muted">Chargement…</p>
         ) : items.length === 0 ? (
-          <p className="empty">Votre liste est vide. Ajoutez un premier élément ci-dessus.</p>
+          !error && <p className="empty">Votre liste est vide. Ajoutez un premier élément ci-dessus.</p>
         ) : (
           <ul className="items">
             {items.map((item) =>
@@ -209,8 +228,15 @@ function SearchPanel({ item, onSelectionChange }: { item: Item; onSelectionChang
   const [selections, setSelections] = useState<Selection[]>([]);
   const [busyKey, setBusyKey] = useState<string>();
 
+  const [panelError, setPanelError] = useState<string>();
+
   const loadSelections = useCallback(async () => {
-    setSelections(await api<Selection[]>(`/api/items/${item.id}/selections`));
+    try {
+      setSelections(await api<Selection[]>(`/api/items/${item.id}/selections`));
+      setPanelError(undefined);
+    } catch (e) {
+      setPanelError((e as Error).message);
+    }
   }, [item.id]);
 
   // One request per store so fast stores render while slow or blocked ones are still timing out.
@@ -261,6 +287,8 @@ function SearchPanel({ item, onSelectionChange }: { item: Item; onSelectionChang
       }
       await loadSelections();
       onSelectionChange();
+    } catch (e) {
+      setPanelError((e as Error).message);
     } finally {
       setBusyKey(undefined);
     }
@@ -297,6 +325,11 @@ function SearchPanel({ item, onSelectionChange }: { item: Item; onSelectionChang
         </div>
       )}
 
+      {panelError && (
+        <p className="alert" role="alert">
+          {panelError}
+        </p>
+      )}
       {searching && <p className="muted small">Interrogation des magasins en cours…</p>}
 
       {results?.map((r) => (

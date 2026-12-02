@@ -84,11 +84,24 @@ L'application se trouve dans le sous-dossier **`reno-app/`** du dépôt. Le rég
 | --- | --- | --- |
 | `DATABASE_URL` | Oui sur Vercel (ou `POSTGRES_URL`) | Chaîne de connexion Postgres (Neon / Vercel Postgres) |
 | `POSTGRES_URL` | Non | Utilisée si `DATABASE_URL` est absente |
+| `<PRÉFIXE>_DATABASE_URL` | Non | Détectée automatiquement si l'intégration Neon a été créée avec un préfixe personnalisé (ex. `STORAGE_DATABASE_URL`) |
 | `ENABLED_STORES` | Non (`patrick-morin` par défaut) | Magasins actifs, séparés par des virgules, ou `all` |
 | `STORE_TIMEOUT_MS` | Non (7000 par défaut) | Délai maximal par magasin |
 | `PGLITE_DIR` | Non | Dossier de la base locale PGlite (dev uniquement) |
 
 `vercel.json` fixe la région des fonctions à `yul1` (Montréal), proche des magasins et des utilisateurs québécois.
+
+### Dépannage : « Ajouter » ne fonctionne pas
+
+Ouvrez **`https://<votre-site>/api/health`**. La réponse indique l'état de la base :
+
+| `db.code` | Cause | Correctif |
+| --- | --- | --- |
+| *(absent)*, `"ok": true` | Base fonctionnelle | — |
+| `DB_NOT_CONFIGURED` | Aucune variable `DATABASE_URL` / `POSTGRES_URL` dans le déploiement | Étapes 4 à 6 ci-dessus : créer et **connecter** une base Neon dans l'onglet *Storage* (cocher *Production*), puis **Redeploy** |
+| `DB_CONNECTION_FAILED` | Variable présente, mais connexion impossible | Vérifier la valeur de la chaîne de connexion (*Settings → Environment Variables*) et que la base Neon n'est ni supprimée ni suspendue, puis **Redeploy** |
+
+Points fréquents : la variable n'est définie que pour *Preview* (et pas pour *Production*), ou le projet n'a pas été redéployé après la connexion de la base. Une variable ajoutée ne s'applique qu'aux **nouveaux** déploiements.
 
 ## Structure
 
