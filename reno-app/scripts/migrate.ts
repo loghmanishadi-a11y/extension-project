@@ -1,8 +1,13 @@
-import { connectionString, getDb } from "../lib/db";
+import { connection, getDb } from "../lib/db";
 
 async function main() {
-  await getDb();
-  console.log(`Schéma à jour (${connectionString ? "Postgres via DATABASE_URL/POSTGRES_URL" : "PGlite local dans .data/"}).`);
+  try {
+    await getDb();
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
+  console.log(`Schéma à jour (${connection ? `Postgres via ${connection.envVar}` : "PGlite local dans .data/"}).`);
   process.exit(0);
 }
 

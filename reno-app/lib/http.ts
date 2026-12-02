@@ -1,5 +1,24 @@
 import { NextResponse } from "next/server";
+import { DbError } from "./db";
 import type { ItemInput } from "./repo";
+
+/** Turns thrown errors into JSON `{ error, code }` so the UI can show a real message instead of a bare 500. */
+export function withErrors<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
+    try {
+      return await handler(...args);
+    } catch (err) {
+      if (err instanceof DbError) {
+        return NextResponse.json({ error: err.message, code: err.code }, { status: 503 });
+      }
+      console.error(err);
+      return NextResponse.json(
+        { error: `Erreur serveur : ${(err as Error).message}`, code: "INTERNAL_ERROR" },
+        { status: 500 },
+      );
+    }
+  };
+}
 
 export function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });

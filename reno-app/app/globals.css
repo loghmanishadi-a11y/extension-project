@@ -48,7 +48,10 @@ h3 { font-size: 1.05rem; }
 
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
-.alert { background: #fdecea; color: #9b1c1c; padding: 10px 12px; border-radius: 10px; }
+.alert { background: #fdecea; color: #9b1c1c; padding: 10px 12px; border-radius: 10px; margin: 0; font-size: .9rem; }
+.panel > .alert { margin: 8px 0; }
+.banner { background: #fdecea; border: 1px solid #f5c2bd; color: #7f1d1d; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 20px; }
+.banner p { margin: 6px 0 0; }
 
 input, textarea {
   width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
